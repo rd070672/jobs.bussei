@@ -94,7 +94,7 @@ ${field('email',t('返信用メールアドレス（非公開）','Contact email
 </main>
 <footer class="site-links"><nav><a href="https://bussei.jp/${prefix}glossary">${t('用語集','Glossary')}</a><a href="https://bussei.jp/${prefix}about">${t('運営者情報','About')}</a><a href="https://bussei.jp/${prefix}privacy">${t('プライバシー','Privacy')}</a><a href="https://bussei.jp/${prefix}contact">${t('お問い合わせ','Contact')}</a></nav><nav>${links}</nav><small>© 2026– Bussei.jp. All rights reserved.</small></footer>
 <div class="page-scroll"><button type="button" id="up" aria-label="${t('ページの先頭へ','Top')}">↑</button><button type="button" id="down" aria-label="${t('ページの末尾へ','Bottom')}">↓</button>
-<a class="ask-site" href="https://llm.bussei.jp/${prefix}#ask"><i aria-hidden="true"></i>${t('質問する','Ask Bussei.jp')}</a></div>
+</div>
 </body></html>\n`)
 }
 writeSitemap(output,pages)
