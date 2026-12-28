@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {validateListings} from './jobs.mjs'
 import {spectrum} from './spectrum.mjs'
+import {writeSitemap} from './sitemap.mjs'
 const dir=new URL('./',import.meta.url)
 const read=f=>readFileSync(new URL(f,dir),'utf8')
 const output=new URL('dist/',dir)
@@ -15,9 +16,10 @@ for(const file of ['shared/brand.css','shared/bussei.svg','jobs.mjs','app.mjs','
 }
 write('CNAME','jobs.bussei.jp\n')
 write('listings.json',JSON.stringify(rows))
-write('robots.txt','User-agent: *\nAllow: /\n')
+const pages=[]
 for(const lang of ['ja','en']){
   const en=lang==='en',prefix=en?'en/':''
+  pages.push(prefix+'index.html')
   const t=(ja,eng)=>en?eng:ja
   const header=read('shared/'+lang+'.html')
   const links=['','review.','notes.','tools.','ai.','llm.','jobs.','statics.'].map((s,i)=>
@@ -95,3 +97,4 @@ ${field('email',t('返信用メールアドレス（非公開）','Contact email
 <a class="ask-site" href="https://llm.bussei.jp/${prefix}#ask"><i aria-hidden="true"></i>${t('質問する','Ask Bussei.jp')}</a></div>
 </body></html>\n`)
 }
+writeSitemap(output,pages)
