@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {roles,japanDate,validateListings,requestMessage,validURL} from '../jobs.mjs'
+
+const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8')
+const sample={id:'test',organization:'University',title:'Researcher',role:'researcher',field:'Physics',location:'Tokyo',deadline:null,url:'https://example.org/jobs'}
+test('publication accepts only public data and unique job IDs',()=>{
+  assert.deepEqual(validateListings([sample]),[sample])
+  for(const extra of [{email:'private@example.org'},{note:'private'},{id:'../'},{deadline:'2027-02-29'},{role:'unknown'},{url:'javascript:alert(1)'}]){
+    assert.throws(()=>validateListings([{...sample,...extra}]))
+  }
+  assert.throws(()=>validateListings([sample,sample]))
+  validateListings(JSON.parse(read('listings.json')))
+})
+test('closing dates use the Japanese calendar date',()=>{
+  assert.equal(japanDate(new Date('2026-12-31T14:59:59Z')),'2026-12-31')
+  assert.equal(japanDate(new Date('2026-12-31T15:00:00Z')),'2027-01-01')
+})
+test('the contact envelope fits the Bussei.jp form and rejects bad URLs',()=>{
+  for(const url of ['javascript:a','file:///data','https://username:password@example.org','https://example.org/\nfoo','https://example.org/'+'a'.repeat(500)])assert.equal(validURL(url),false)
+  const message=requestMessage({...sample,note:'あ'.repeat(1000),email:'private@example.org'})
+  assert.ok(message.startsWith('【Bussei Jobs 掲載依頼】')&&message.length<3000)
+  assert.ok(!message.includes('private@example.org'))
+})
+for(const prefix of ['','en/'])test('public page '+prefix+' uses the common header and contact protocol',()=>{
+  const html=read(prefix+'index.html')
+  const header=html.match(/<nav class="bussei-strip".*?<\/nav>/s)[0]
+  assert.doesNotMatch(header,/(?:jobs|statics)\.bussei\.jp/)
+  assert.ok(html.match(/<footer.*?<\/footer>/s)[0].includes('https://statics.bussei.jp/'+prefix+'"'))
+  assert.ok(html.match(/<footer.*?<\/footer>/s)[0].includes('https://jobs.bussei.jp/'+prefix+'"'))
+  assert.match(html,/method="post" action="https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec"/)
+  assert.match(html,/name="topic" value="other"/)
+  assert.match(html,/id="editor" disabled/)
+  const upcoming=html.match(/<section id="upcoming".*?<\/section>/s)[0]
+  assert.ok(upcoming.includes(prefix?'In development':'準備中'))
+  assert.equal(upcoming.match(/<li>/g).length,3)
+  assert.doesNotMatch(upcoming,/<(?:a|button|input|select)\b/)
+  for(const role of Object.keys(roles))assert.ok(html.includes('value="'+role+'"'))
+})
