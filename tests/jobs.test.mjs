@@ -1,10 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {roles,japanDate,validateListings,requestMessage,validURL} from '../jobs.mjs'
+import {postingURL,japanDate,validateListings,requestMessage,validURL} from '../jobs.mjs'
 
 const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8')
 const sample={id:'test',organization:'University',title:'Researcher',role:'researcher',field:'Physics',location:'Tokyo',deadline:null,url:'https://example.org/jobs'}
+test('reject implicit URL repairs and fields coerced from arrays',()=>{
+  for(const bad of ['https:example.org','https:///example.org','http:/example.org','https://example.org\\jobs',['https://example.org']])assert.equal(validURL(bad),false)
+  for(const extra of [{id:['test']},{role:['faculty']},{deadline:['2027-01-05']}])assert.throws(()=>validateListings([{...sample,...extra}]))
+  assert.throws(()=>validateListings(''))
+})
 test('publication accepts only public data and unique job IDs',()=>{
   assert.deepEqual(validateListings([sample]),[sample])
   for(const extra of [{email:'private@example.org'},{note:'private'},{id:'../'},{deadline:'2027-02-29'},{role:'unknown'},{url:'javascript:alert(1)'}]){
@@ -19,7 +24,12 @@ test('closing dates use the Japanese calendar date',()=>{
 })
 test('the contact envelope fits the Bussei.jp form and rejects bad URLs',()=>{
   for(const url of ['javascript:a','file:///data','https://username:password@example.org','https://example.org/\nfoo','https://example.org/'+'a'.repeat(500)])assert.equal(validURL(url),false)
-  const message=requestMessage({...sample,note:'あ'.repeat(1000),email:'private@example.org'})
+  const details='助教 1名\n公募URL　https://example.org/jobs?id=11&lang=ja。\n随時募集'
+  assert.equal(postingURL(details),'https://example.org/jobs?id=11&lang=ja')
+  assert.equal(postingURL('https://user:password@example.org'),'')
+  assert.equal(postingURL('URLなし'),'')
+  const message=requestMessage({organization:'あ'.repeat(140),details:details.padEnd(2500,'あ'),email:'private@example.org'})
+  assert.ok(message.includes(details))
   assert.ok(message.startsWith('【Bussei Jobs 掲載依頼】')&&message.length<3000)
   assert.ok(!message.includes('private@example.org'))
 })
@@ -36,5 +46,7 @@ for(const prefix of ['','en/'])test('public page '+prefix+' uses the common head
   assert.ok(upcoming.includes(prefix?'In development':'準備中'))
   assert.equal(upcoming.match(/<li>/g).length,3)
   assert.doesNotMatch(upcoming,/<(?:a|button|input|select)\b/)
-  for(const role of Object.keys(roles))assert.ok(html.includes('value="'+role+'"'))
+  const editor=html.match(/<fieldset id="editor".*?<\/fieldset>/s)[0]
+  assert.deepEqual([...editor.matchAll(/name="([^"]+)"/g)].map(m=>m[1]),['organization','email','details'])
+  assert.equal(editor.match(/<textarea/g).length,1)
 })

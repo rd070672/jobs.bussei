@@ -10,6 +10,7 @@ export function japanDate(now=new Date()){
   return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(now)
 }
 export function validURL(value){
+  if(typeof value!=='string'||!/^https?:\/\/[^/\\?#]/i.test(value)||value.includes('\\'))return false
   try{
     const url=new URL(value)
     return /^https?:$/.test(url.protocol) && !url.username && !url.password &&
@@ -20,21 +21,28 @@ export function validURL(value){
 // Only these fields may be copied into a public, reviewed listing.
 export const publicFields=['title','organization','role','field','location','deadline','url']
 export function validateListings(rows){
+  if(!Array.isArray(rows))throw Error('Listings must be an array')
   const ids=new Set()
   for(const row of rows){
-    if(!/^[a-z0-9][a-z0-9-]{0,79}$/.test(row.id||'')||ids.has(row.id))throw Error('Invalid or duplicate id')
+    if(!row||typeof row.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,79}$/.test(row.id)||ids.has(row.id))throw Error('Invalid or duplicate id')
     ids.add(row.id)
     if(Object.keys(row).some(k=>!['id',...publicFields].includes(k)))throw Error('Unexpected field in '+row.id)
     if(!['title','organization','location','field'].every(k=>typeof row[k]==='string'&&row[k].trim())
-      || !Object.hasOwn(roles,row.role)||!validURL(row.url))throw Error('Invalid listing '+row.id)
-    if(row.deadline!==null && (!/^\d{4}-\d\d-\d\d$/.test(row.deadline)||
+      || typeof row.role!=='string'||!Object.hasOwn(roles,row.role)||!validURL(row.url))throw Error('Invalid listing '+row.id)
+    if(row.deadline!==null && (typeof row.deadline!=='string'||!/^\d{4}-\d\d-\d\d$/.test(row.deadline)||
       new Date(row.deadline).toISOString().slice(0,10)!==row.deadline))throw Error('Invalid deadline '+row.id)
   }
   return rows
 }
 
+export function postingURL(text){
+  for(const url of text.match(/https?:\/\/[^\s<>"「」『』。、，（）]+/gi)||[]){
+    const candidate=url.replace(/[.,;]+$/,'')
+    if(validURL(candidate))return candidate
+  }
+  return ''
+}
+
 export function requestMessage(data){
-  return ['【Bussei Jobs 掲載依頼】','募集件名　'+data.title,'機関・部署　'+data.organization,
-    '職種　'+roles[data.role][0],'研究分野　'+data.field,'勤務地　'+data.location,
-    '応募締切　'+(data.deadline||'随時・採用決定まで'),'連絡事項　'+(data.note||'なし')].join('\n')
+  return ['【Bussei Jobs 掲載依頼】','機関・部署　'+data.organization,'',data.details].join('\n')
 }

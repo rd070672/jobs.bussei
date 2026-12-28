@@ -1,10 +1,10 @@
-import {roles, publicFields, japanDate, requestMessage, validateListings, validURL} from './jobs.mjs'
+import {roles, japanDate, requestMessage, validateListings, postingURL} from './jobs.mjs'
 
 const $=s=>document.querySelector(s)
 const en=document.documentElement.lang==='en'
 const t=(ja,english)=>en?english:ja
 const form=$('#submission'), editor=$('#editor'), preview=$('#preview')
-const {deadline,rolling,url,email}=form.elements
+const {details,email}=form.elements
 const setTheme=dark=>{
   document.documentElement.classList.toggle('dark',dark)
   $('#theme').setAttribute('aria-checked',String(dark))
@@ -31,12 +31,6 @@ new ResizeObserver(avoidOverlap).observe(document.body)
 window.addEventListener('scroll',avoidOverlap,{passive:true})
 window.addEventListener('resize',avoidOverlap)
 
-function syncDate(){
-  deadline.min=japanDate()
-  deadline.disabled=rolling.checked
-  deadline.required=!rolling.checked
-}
-rolling.onchange=syncDate
 editor.addEventListener('input',e=>e.target.setCustomValidity(''))
 function focusSection(node){
   node.focus({preventScroll:true})
@@ -46,7 +40,6 @@ function edit(){
   preview.hidden=true
   editor.disabled=false
   editor.hidden=false
-  syncDate()
   avoidOverlap()
 }
 $('#edit').onclick=()=>{edit();focusSection($('#form-title'))}
@@ -60,25 +53,30 @@ form.addEventListener('submit',event=>{
     return
   }
   event.preventDefault()
-  syncDate()
   for(const el of editor.querySelectorAll('input:not([type=checkbox]),textarea')){
     el.value=el.value.trim()
   }
-  if(!validURL(url.value))url.setCustomValidity(t('http または https で始まる公募URLを入力してください。','Enter a full HTTP or HTTPS URL.'))
+  const page=postingURL(details.value)
+  if(!page)details.setCustomValidity(t('掲載依頼に公式の公募URL（https://…）を1行で記載してください。','Include the official posting URL (https://…) on its own line.'))
   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email.value))email.setCustomValidity(t('返信可能なメールアドレスを入力してください。','Enter a valid email address.'))
   if(!form.reportValidity())return
   const data=Object.fromEntries(new FormData(form))
+  const message=requestMessage(data)
+  if(message.replaceAll('\n','\r\n').length>3000){
+    details.setCustomValidity(t('改行を減らすか、掲載依頼を短くしてください。','Please shorten your message or reduce the number of line breaks.'))
+    details.reportValidity()
+    return
+  }
   const list=preview.querySelector('dl')
   list.replaceChildren()
-  for(const name of [...publicFields,'email','note']){
+  for(const name of ['organization','email','details']){
     const label=document.createElement('dt'), value=document.createElement('dd')
     label.textContent=form.elements[name].labels[0].firstChild.textContent
-    value.textContent=name==='role'?t(...roles[data.role]):name==='deadline'&&!data.deadline?
-      t('随時募集・採用が決まり次第終了','Open until filled'):data[name]||'—'
+    value.textContent=data[name]
     list.append(label,value)
   }
   // The public form has no recipient field. Only the existing contact API receives data.
-  for(const [key,value] of Object.entries({message:requestMessage(data),page:data.url,reply:data.email})){
+  for(const [key,value] of Object.entries({message,page,reply:data.email})){
     const input=form.elements[key]||document.createElement('input')
     input.type='hidden'
     input.name=key
@@ -115,4 +113,7 @@ async function showListings(){
   $('#openings').hidden=!active.length
   if(location.hash.startsWith('#job-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
-showListings().catch(()=>{console.warn('Could not load job listings')})
+showListings().catch(()=>{
+  $('#openings').hidden=false
+  $('#positions').textContent=t('公募一覧を取得できませんでした。時間をおいて再読み込みしてください。','The listings could not be loaded. Please reload the page later.')
+})

@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
-import {validateListings,roles} from './jobs.mjs'
+import {validateListings} from './jobs.mjs'
 import {spectrum} from './spectrum.mjs'
 const dir=new URL('./',import.meta.url)
 const read=f=>readFileSync(new URL(f,dir),'utf8')
@@ -19,8 +19,6 @@ write('robots.txt','User-agent: *\nAllow: /\n')
 for(const lang of ['ja','en']){
   const en=lang==='en',prefix=en?'en/':''
   const t=(ja,eng)=>en?eng:ja
-  const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;')
-  const options=Object.entries(roles).map(([key,pair])=>`<option value="${key}">${escape(t(...pair))}</option>`).join('')
   const header=read('shared/'+lang+'.html')
   const links=['','review.','notes.','tools.','ai.','llm.','jobs.','statics.'].map((s,i)=>
     `<a href="https://${s}bussei.jp/${prefix}"${i===6?' aria-current="page"':''}>${['Bussei.jp','Review','Notes','Tools','Data &amp; AI','LLM','Jobs','Statics'][i]}</a>`).join('')
@@ -65,16 +63,15 @@ for(const lang of ['ja','en']){
 <input type="hidden" name="lang" value="${lang}"><input type="hidden" name="topic" value="other">
 <input type="hidden" name="message"><input name="website" hidden tabindex="-1" autocomplete="off">
 <fieldset id="editor" disabled>
-${field('title',t('公募の件名','Position title'),150,'placeholder="'+t('例　物性物理学分野 助教（任期なし）','e.g. Assistant Professor in Condensed Matter Physics')+'"')}
-${field('organization',t('機関名・部署名','Organization and department'),140,'autocomplete="organization"')}
-<div class="pair"><label>${t('職種','Position type')}<select name="role" required><option value="">${t('選択してください','Select a type')}</option>${options}</select></label>
-${field('field',t('研究分野','Research field'),100,'placeholder="'+t('例　磁性、薄膜材料','e.g. Magnetism, thin films')+'"')}</div>
-<div class="pair">${field('location',t('勤務地','Location'),120,'placeholder="'+t('例　神奈川県横浜市','e.g. Yokohama, Japan')+'"')}
-<label>${t('応募締切','Closing date')}<input type="date" name="deadline" required></label></div>
-<label class="check"><input type="checkbox" name="rolling">${t('随時募集・採用が決まり次第終了','Open until filled')}</label>
-${field('url',t('公式の公募URL','Official posting URL'),500,'type="url" placeholder="https://" dir="ltr"')}
-${field('email',t('連絡用メールアドレス（非公開）','Contact email (private)'),254,'type="email" autocomplete="email" dir="ltr"')}
-<label>${t('運営者への連絡事項（任意・非公開）','Note to the editor (optional, private)')}<textarea name="note" maxlength="1000" rows="3"></textarea></label>
+<div class="pair">
+${field('organization',t('機関名・部署名','Organization or department'),140,'autocomplete="organization"')}
+${field('email',t('返信用メールアドレス（非公開）','Contact email (private)'),254,'type="email" autocomplete="email" dir="ltr"')}
+</div>
+<div>
+<label for="details">${t('掲載依頼','Job announcement')}</label>
+<p class="notice" id="details-help">${t('公式の公募URL、職種・研究分野、勤務地、応募締切（または随時募集）をお書きください。募集要項の貼り付けもできます。','Include the official posting URL, position, field, location and closing date (or “open until filled”). You can paste the announcement here.')}</p>
+<textarea id="details" name="details" required maxlength="2500" rows="6" aria-describedby="details-help" placeholder="${t('例　物性物理学の助教 1名&#10;勤務地　神奈川県横浜市&#10;応募締切　2027年3月31日&#10;https://example.ac.jp/jobs/123','Example　Assistant Professor in Condensed Matter Physics&#10;Yokohama, Japan&#10;Apply by 31 March 2027&#10;https://example.ac.jp/jobs/123')}"></textarea>
+</div>
 <p class="notice">${t('求職者の応募は受け付けていません。履歴書や個人の研究データは送らないでください。','This form is for employers. Please do not submit applications, CVs or private research data.')}</p>
 <button type="submit" class="primary">${t('入力内容を確認する','Review submission')}</button>
 </fieldset>
