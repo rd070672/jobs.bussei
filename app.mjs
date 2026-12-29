@@ -110,7 +110,16 @@ async function showListings(){
     entry.append(heading,details)
     $('#positions').append(entry)
   }
-  $('#openings').hidden=!active.length
+  if(!active.length){
+    const note=document.createElement('p')
+    note.textContent=t('現在、掲載中の求人はありません。','There are no open positions listed at present.')
+    const request=document.createElement('a')
+    request.href='#submit'
+    request.textContent=t('採用担当の方は掲載を依頼できます。','Employers can submit an opening.')
+    note.append(' ',request)
+    $('#positions').append(note)
+  }
+  $('#openings').hidden=false
   if(location.hash.startsWith('#job-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 showListings().catch(()=>{
