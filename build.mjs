@@ -22,8 +22,11 @@ for(const lang of ['ja','en']){
   pages.push(prefix+'index.html')
   const t=(ja,eng)=>en?eng:ja
   const header=read('shared/'+lang+'.html')
-  const links=['','review.','notes.','tools.','ai.','llm.','jobs.','statics.'].map((s,i)=>
-    `<a href="https://${s}bussei.jp/${prefix}"${i===6?' aria-current="page"':''}>${['Bussei.jp','Review','Notes','Tools','Data &amp; AI','LLM','Jobs','Statics'][i]}</a>`).join('')
+  const links=['Bussei.jp','Features','Review','Notes','Tools','Data &amp; AI','LLM','Jobs','Statics'].map(name=>{
+    const sub=name==='Data &amp; AI'?'ai.':['Bussei.jp','Features'].includes(name)?'':name.toLowerCase()+'.'
+    const path=name==='Features'?'features/':''
+    return `<a href="https://${sub}bussei.jp/${prefix}${path}"${name==='Jobs'?' aria-current="page"':''}>${name}</a>`
+  }).join('')
   const field=(name,label,max,extra='')=>`<label>${label}<input name="${name}" maxlength="${max}" required ${extra}></label>`
   write(prefix+'index.html',`<!doctype html>
 <html lang="${lang}"><head>

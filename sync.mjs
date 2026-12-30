@@ -14,8 +14,9 @@ for(const lang of ['ja','en']){
   const html=read('llm-bussei/site/'+(lang==='en'?'en/':'')+'index.html')
   const header=html.match(/<nav class="bussei-strip".*?<\/nav>/s)[0]
     .replace(' aria-current="page"','')
+    .replace('>Jobs</a>',' aria-current="page">Jobs</a>')
     .replaceAll('https://github.com/rd070672/llm.bussei','https://github.com/rd070672').replaceAll('GitHub (Bussei LLM)','GitHub (rd070672)')
-  assert(!header.includes('jobs.bussei.jp') && !header.includes('statics.bussei.jp'))
+  assert(header.includes('bussei.jp/'+(lang==='en'?'en/':'')+'features/') && header.includes('statics.bussei.jp'))
   assert(header.includes('id="locale"') && header.includes('id="theme"'))
   save(lang+'.html',header+'\n')
 }

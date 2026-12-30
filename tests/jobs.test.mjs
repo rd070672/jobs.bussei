@@ -36,9 +36,11 @@ test('the contact envelope fits the Bussei.jp form and rejects bad URLs',()=>{
 for(const prefix of ['','en/'])test('public page '+prefix+' uses the common header and contact protocol',()=>{
   const html=read(prefix+'index.html')
   const header=html.match(/<nav class="bussei-strip".*?<\/nav>/s)[0]
-  assert.doesNotMatch(header,/(?:jobs|statics)\.bussei\.jp/)
-  assert.ok(html.match(/<footer.*?<\/footer>/s)[0].includes('https://statics.bussei.jp/'+prefix+'"'))
-  assert.ok(html.match(/<footer.*?<\/footer>/s)[0].includes('https://jobs.bussei.jp/'+prefix+'"'))
+  for(const href of ['https://bussei.jp/'+prefix+'features/','https://jobs.bussei.jp/'+prefix,'https://statics.bussei.jp/'+prefix]){
+    assert.ok(header.includes('href="'+href+'"'))
+    assert.ok(html.match(/<footer.*?<\/footer>/s)[0].includes('href="'+href+'"'))
+  }
+  assert.match(header,/popovertarget="bussei-menu"/)
   assert.match(html,/method="post" action="https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec"/)
   assert.match(html,/name="topic" value="other"/)
   assert.match(html,/id="editor" disabled/)
