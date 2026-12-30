@@ -1,3 +1,4 @@
+import {analyticsScript} from './analytics.mjs'
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {validateListings} from './jobs.mjs'
 import {spectrum} from './spectrum.mjs'
@@ -36,7 +37,7 @@ for(const lang of ['ja','en']){
 <link rel="canonical" href="https://jobs.bussei.jp/${prefix}">
 <link rel="alternate" hreflang="ja" href="https://jobs.bussei.jp/"><link rel="alternate" hreflang="en" href="https://jobs.bussei.jp/en/">
 <link rel="icon" href="/bussei.svg"><link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/style.css">
-<script type="module" src="/app.mjs"></script></head>
+<script type="module" src="/app.mjs"></script><script>${analyticsScript('https://jobs.bussei.jp')}</script></head>
 <body class="series-entrance">${header}
 <nav class="local-nav" aria-label="${t('求人情報','Jobs')}"><div class="wrap">
 <a href="/${prefix}">Jobs</a><a href="#guide">${t('掲載の流れ','How it works')}</a><a href="https://bussei.jp/${prefix}contact">${t('お問い合わせ','Contact')}</a>
