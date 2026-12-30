@@ -16,7 +16,7 @@ for(const lang of ['ja','en']){
     .replace(' aria-current="page"','')
     .replace('>Jobs</a>',' aria-current="page">Jobs</a>')
     .replaceAll('https://github.com/rd070672/llm.bussei','https://github.com/rd070672').replaceAll('GitHub (Bussei LLM)','GitHub (rd070672)')
-  assert(header.includes('bussei.jp/'+(lang==='en'?'en/':'')+'features/') && header.includes('statics.bussei.jp'))
+  assert(header.includes('features.bussei.jp/'+(lang==='en'?'en/':'')) && header.includes('statics.bussei.jp'))
   assert(header.includes('id="locale"') && header.includes('id="theme"'))
   save(lang+'.html',header+'\n')
 }
