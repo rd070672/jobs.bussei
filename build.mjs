@@ -95,7 +95,7 @@ ${field('email',t('返信用メールアドレス（非公開）','Contact email
 </ul>
 </section></div>
 </main>
-<footer class="site-links"><nav><a href="https://bussei.jp/${prefix}glossary">${t('用語集','Glossary')}</a><a href="https://bussei.jp/${prefix}about">${t('運営者情報','About')}</a><a href="https://bussei.jp/${prefix}privacy">${t('プライバシー','Privacy')}</a><a href="https://bussei.jp/${prefix}contact">${t('お問い合わせ','Contact')}</a></nav><nav>${links}</nav><small>© 2026– Bussei.jp. All rights reserved.</small></footer>
+<footer class="site-links"><nav><a href="https://bussei.jp/${prefix}about">${t('このサイトについて','About')}</a><a href="https://bussei.jp/${prefix}glossary">${t('用語集','Glossary')}</a><a href="https://bussei.jp/${prefix}privacy">${t('プライバシー','Privacy')}</a><a href="https://bussei.jp/${prefix}contact">${t('お問い合わせ','Contact')}</a></nav><nav>${links}</nav><small>© 2026– Bussei.jp. All rights reserved.</small></footer>
 <div class="page-scroll"><button type="button" id="up" aria-label="${t('ページの先頭へ','Top')}">↑</button><button type="button" id="down" aria-label="${t('ページの末尾へ','Bottom')}">↓</button>
 </div>
 </body></html>\n`)
