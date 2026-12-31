@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {postingURL,japanDate,validateListings,requestMessage,validURL} from '../jobs.mjs'
+import {inquiries,postingURL,japanDate,validateListings,requestMessage,validURL} from '../jobs.mjs'
 
 const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8')
 const sample={id:'test',organization:'University',title:'Researcher',role:'researcher',field:'Physics',location:'Tokyo',deadline:null,url:'https://example.org/jobs'}
@@ -28,10 +28,22 @@ test('the contact envelope fits the Bussei.jp form and rejects bad URLs',()=>{
   assert.equal(postingURL(details),'https://example.org/jobs?id=11&lang=ja')
   assert.equal(postingURL('https://user:password@example.org'),'')
   assert.equal(postingURL('URLなし'),'')
-  const message=requestMessage({organization:'あ'.repeat(140),details:details.padEnd(2500,'あ'),email:'private@example.org'})
+  const message=requestMessage({kinds:Object.keys(inquiries),organization:'あ'.repeat(140),details:details.padEnd(2500,'あ'),email:'private@example.org'})
   assert.ok(message.includes(details))
-  assert.ok(message.startsWith('【Bussei Jobs 掲載依頼】')&&message.length<3000)
+  assert.ok(message.startsWith('【Bussei Jobs お問い合わせ】')&&message.length<3000)
   assert.ok(!message.includes('private@example.org'))
+})
+test('inquiries support one or more topics without a posting URL',()=>{
+  const data={organization:'Example',details:'まずは相談したいです。'}
+  for(const kinds of [undefined,[],['job','invalid'],['constructor'],'sponsor'])assert.throws(()=>requestMessage({...data,kinds}))
+  assert.match(requestMessage({...data,kinds:['sponsor','banner']}),/企業協賛、バナー掲載/)
+  for(const [key,info] of Object.entries(inquiries)){
+    assert.ok(requestMessage({...data,kinds:[key]}).includes(info.label[0]))
+    for(const name of ['label','summary','hint','example']){
+      assert.equal(info[name].length,2)
+      assert.ok(info[name].every(s=>s.trim()))
+    }
+  }
 })
 for(const prefix of ['','en/'])test('public page '+prefix+' uses the common header and contact protocol',()=>{
   const html=read(prefix+'index.html')
@@ -48,7 +60,9 @@ for(const prefix of ['','en/'])test('public page '+prefix+' uses the common head
   assert.ok(upcoming.includes(prefix?'In development':'準備中'))
   assert.equal(upcoming.match(/<li>/g).length,3)
   assert.doesNotMatch(upcoming,/<(?:a|button|input|select)\b/)
-  const editor=html.match(/<fieldset id="editor".*?<\/fieldset>/s)[0]
-  assert.deepEqual([...editor.matchAll(/name="([^"]+)"/g)].map(m=>m[1]),['organization','email','details'])
+  const editor=html.match(/<fieldset id="editor".*?<\/fieldset>\s*<section id="preview"/s)[0]
+  assert.deepEqual([...editor.matchAll(/type="checkbox" name="kind" value="([^"]+)"/g)].map(m=>m[1]),Object.keys(inquiries))
+  for(const info of Object.values(inquiries))assert.ok(editor.includes(info.label[prefix?1:0]))
+  assert.deepEqual([...editor.matchAll(/name="(?!kind")([^"]+)"/g)].map(m=>m[1]),['organization','email','details'])
   assert.equal(editor.match(/<textarea/g).length,1)
 })

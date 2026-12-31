@@ -1,4 +1,4 @@
-import {roles, japanDate, requestMessage, validateListings, postingURL} from './jobs.mjs'
+import {inquiries, roles, japanDate, requestMessage, validateListings, postingURL} from './jobs.mjs'
 
 const $=s=>document.querySelector(s)
 const en=document.documentElement.lang==='en'
@@ -31,6 +31,17 @@ new ResizeObserver(avoidOverlap).observe(document.body)
 window.addEventListener('scroll',avoidOverlap,{passive:true})
 window.addEventListener('resize',avoidOverlap)
 
+const topics=[...editor.querySelectorAll('input[name="kind"]')]
+const selected=()=>topics.filter(input=>input.checked).map(input=>input.value)
+function updateTopics(){
+  const kinds=selected()
+  topics[0].setCustomValidity(kinds.length?'':t('ご用件を1つ以上選択してください。','Please choose at least one topic.'))
+  const info=kinds.length===1?inquiries[kinds[0]]:null
+  $('#details-help').textContent=info?t(...info.hint):t('ご希望の内容や時期など、わかる範囲でお書きください。','Describe your plans and any preferred dates, if known.')
+  details.placeholder=info?t(...info.example):t('ご相談の概要をご記入ください。','Give us a brief overview of your inquiry.')
+  details.setCustomValidity('')
+}
+for(const input of topics)input.addEventListener('change',updateTopics)
 editor.addEventListener('input',e=>e.target.setCustomValidity(''))
 function focusSection(node){
   node.focus({preventScroll:true})
@@ -40,6 +51,7 @@ function edit(){
   preview.hidden=true
   editor.disabled=false
   editor.hidden=false
+  updateTopics()
   avoidOverlap()
 }
 $('#edit').onclick=()=>{edit();focusSection($('#form-title'))}
@@ -57,24 +69,25 @@ form.addEventListener('submit',event=>{
     el.value=el.value.trim()
   }
   const page=postingURL(details.value)
-  if(!page)details.setCustomValidity(t('掲載依頼に公式の公募URL（https://…）を1行で記載してください。','Include the official posting URL (https://…) on its own line.'))
   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email.value))email.setCustomValidity(t('返信可能なメールアドレスを入力してください。','Enter a valid email address.'))
   if(!form.reportValidity())return
-  const data=Object.fromEntries(new FormData(form))
+  const data={kinds:selected(),organization:form.elements.organization.value,email:email.value,details:details.value}
   const message=requestMessage(data)
   if(message.replaceAll('\n','\r\n').length>3000){
-    details.setCustomValidity(t('改行を減らすか、掲載依頼を短くしてください。','Please shorten your message or reduce the number of line breaks.'))
+    details.setCustomValidity(t('改行を減らすか、お問い合わせ内容を短くしてください。','Please shorten your message or reduce the number of line breaks.'))
     details.reportValidity()
     return
   }
   const list=preview.querySelector('dl')
   list.replaceChildren()
-  for(const name of ['organization','email','details']){
+  function addRow(title,text){
     const label=document.createElement('dt'), value=document.createElement('dd')
-    label.textContent=form.elements[name].labels[0].firstChild.textContent
-    value.textContent=data[name]
+    label.textContent=title
+    value.textContent=text
     list.append(label,value)
   }
+  addRow(t('ご用件','Topics'),data.kinds.map(k=>t(...inquiries[k].label)).join(t('、',', ')))
+  for(const name of ['organization','email','details'])addRow(form.elements[name].labels[0].firstChild.textContent,data[name])
   // The public form has no recipient field. Only the existing contact API receives data.
   for(const [key,value] of Object.entries({message,page,reply:data.email})){
     const input=form.elements[key]||document.createElement('input')
@@ -115,14 +128,17 @@ async function showListings(){
     note.textContent=t('現在、掲載中の求人はありません。','There are no open positions listed at present.')
     const request=document.createElement('a')
     request.href='#submit'
-    request.textContent=t('採用担当の方は掲載を依頼できます。','Employers can submit an opening.')
+    request.textContent=t('求人掲載のご相談はこちら','Ask about posting a job')
+    request.onclick=()=>{
+      edit()
+      topics.find(input=>input.value==='job').checked=true
+      updateTopics()
+    }
     note.append(' ',request)
     $('#positions').append(note)
   }
-  $('#openings').hidden=false
   if(location.hash.startsWith('#job-'))document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 showListings().catch(()=>{
-  $('#openings').hidden=false
   $('#positions').textContent=t('公募一覧を取得できませんでした。時間をおいて再読み込みしてください。','The listings could not be loaded. Please reload the page later.')
 })
